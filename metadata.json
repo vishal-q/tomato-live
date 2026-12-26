@@ -1,0 +1,6 @@
+{
+  "name": "Tomato Live",
+  "description": "Tomato Live monorepo scaffold with Java 21 Spring Boot backend, React TypeScript Vite frontend, infrastructure configs, simulator, and docs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,14 @@
+# Local development profile
+logging:
+  level:
+    root: INFO
+    com.tomatolive: DEBUG
+    org.springframework.security: INFO
+
+tomato:
+  eval:
+    enabled: ${ENABLE_EVAL_ENDPOINTS:true}
+  payments:
+    mock-provider-enabled: ${PAYMENT_MOCK_PROVIDER_ENABLED:true}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}

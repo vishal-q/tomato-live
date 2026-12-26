@@ -1,0 +1,104 @@
+server:
+  port: ${BACKEND_PORT:${SERVER_PORT:8080}}
+  shutdown: graceful
+
+spring:
+  application:
+    name: tomato-live-backend
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:tomato_mq}
+    password: ${RABBITMQ_PASSWORD:}
+    listener:
+      simple:
+        default-requeue-rejected: false
+
+# Primary relational database: Turso (hosted libSQL) via HTTP /v2/pipeline
+# Credentials are supplied strictly via environment variables.
+turso:
+  database-url: ${TURSO_DATABASE_URL:}
+  auth-token: ${TURSO_AUTH_TOKEN:}
+  migrations-enabled: ${TURSO_MIGRATIONS_ENABLED:true}
+  connect-timeout-ms: ${TURSO_CONNECT_TIMEOUT_MS:5000}
+  request-timeout-ms: ${TURSO_REQUEST_TIMEOUT_MS:5000}
+
+tomato:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  security:
+    jwt-secret: ${JWT_SECRET:}
+    jwt-expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  payments:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+    webhook-tolerance-seconds: ${PAYMENT_WEBHOOK_TOLERANCE_SECONDS:300}
+    mock-provider-enabled: ${PAYMENT_MOCK_PROVIDER_ENABLED:true}
+  eval:
+    enabled: ${ENABLE_EVAL_ENDPOINTS:false}
+  orders:
+    delivery-fee-cents: ${ORDER_DELIVERY_FEE_CENTS:399}
+  redis:
+    rider-geo-key: ${REDIS_RIDER_GEO_KEY:tomato:riders:locations}
+    rider-heartbeat-key: ${REDIS_RIDER_HEARTBEAT_KEY:tomato:riders:last_seen}
+  rider:
+    offline-threshold-ms: ${RIDER_OFFLINE_THRESHOLD_MS:60000}
+    offline-check-ms: ${RIDER_OFFLINE_CHECK_MS:15000}
+    history-min-distance-m: ${RIDER_HISTORY_MIN_DISTANCE_M:250}
+    history-min-interval-ms: ${RIDER_HISTORY_MIN_INTERVAL_MS:300000}
+  dispatch:
+    expiry-check-ms: ${DISPATCH_EXPIRY_CHECK_MS:5000}
+    search-radius-km: ${DISPATCH_SEARCH_RADIUS_KM:10.0}
+    max-candidates: ${DISPATCH_MAX_CANDIDATES:20}
+    outbox-relay-ms: ${DISPATCH_OUTBOX_RELAY_MS:5000}
+    max-outbox-attempts: ${DISPATCH_MAX_OUTBOX_ATTEMPTS:10}
+  rabbitmq:
+    dispatch-exchange: ${RABBITMQ_DISPATCH_EXCHANGE:tomato.dispatch.exchange}
+    dispatch-queue: ${RABBITMQ_DISPATCH_QUEUE:tomato.dispatch.queue}
+    dispatch-retry-queue: ${RABBITMQ_DISPATCH_RETRY_QUEUE:tomato.dispatch.retry.queue}
+    dispatch-retry-ttl-ms: ${RABBITMQ_DISPATCH_RETRY_TTL_MS:5000}
+    dispatch-routing-key: ${RABBITMQ_DISPATCH_ROUTING_KEY:order.dispatch.requested}
+    dispatch-dlx: ${RABBITMQ_DISPATCH_DLX:tomato.dispatch.dlx}
+    dispatch-dlq: ${RABBITMQ_DISPATCH_DLQ:tomato.dispatch.dlq}
+  eta:
+    avg-speed-kmh: ${ETA_AVG_SPEED_KMH:24.0}
+    delay-multiplier: ${ETA_DELAY_MULTIPLIER:1.25}
+    min-broadcast-delta-km: ${ETA_MIN_BROADCAST_DELTA_KM:0.08}
+  sse:
+    heartbeat-ms: ${SSE_HEARTBEAT_MS:20000}
+  support:
+    rate-limit-per-minute: ${SUPPORT_RATE_LIMIT_PER_MIN:20}
+    max-question-length: ${SUPPORT_MAX_QUESTION_LENGTH:500}
+  llm:
+    # Supports 'ollama' (local http://localhost:11434/v1) or any OpenAI-compatible hosted provider
+    provider: ${LLM_PROVIDER:openai-compatible}
+    base-url: ${LLM_BASE_URL:https://api.openai.com/v1}
+    model: ${LLM_MODEL:gpt-4o-mini}
+    api-key: ${LLM_API_KEY:}
+    timeout-ms: ${LLM_TIMEOUT_MS:12000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true

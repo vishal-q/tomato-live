@@ -1,0 +1,17 @@
+# Automated testing profile (no production secrets; Turso/Redis/Rabbit mocked in unit tests)
+logging:
+  level:
+    root: WARN
+    com.tomatolive: INFO
+
+turso:
+  migrations-enabled: false
+
+tomato:
+  eval:
+    enabled: true
+  payments:
+    mock-provider-enabled: true
+    webhook-tolerance-seconds: 300
+  sse:
+    heartbeat-ms: 60000

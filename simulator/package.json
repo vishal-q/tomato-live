@@ -1,0 +1,16 @@
+{
+  "name": "tomato-live-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "simulate:webhook": "node dist/webhook-simulator.js",
+    "simulate:load": "node dist/load-simulator.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "typescript": "^5.8.0"
+  }
+}

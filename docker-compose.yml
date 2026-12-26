@@ -1,0 +1,115 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: tomato-live-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+      - ./infrastructure/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: tomato-live-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-tomato_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tomato-live-backend
+    environment:
+      SERVER_PORT: ${BACKEND_PORT:-8080}
+      BACKEND_PORT: ${BACKEND_PORT:-8080}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:?Set TURSO_DATABASE_URL in .env}
+      TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:?Set TURSO_AUTH_TOKEN in .env}
+      TURSO_MIGRATIONS_ENABLED: ${TURSO_MIGRATIONS_ENABLED:-true}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-86400}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?Set PAYMENT_WEBHOOK_SECRET in .env}
+      PAYMENT_MOCK_PROVIDER_ENABLED: ${PAYMENT_MOCK_PROVIDER_ENABLED:-true}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ENABLE_EVAL_ENDPOINTS: ${ENABLE_EVAL_ENDPOINTS:-true}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_RIDER_GEO_KEY: ${REDIS_RIDER_GEO_KEY:-tomato:riders:locations}
+      REDIS_RIDER_HEARTBEAT_KEY: ${REDIS_RIDER_HEARTBEAT_KEY:-tomato:riders:last_seen}
+      RIDER_OFFLINE_THRESHOLD_MS: ${RIDER_OFFLINE_THRESHOLD_MS:-60000}
+      RIDER_OFFLINE_CHECK_MS: ${RIDER_OFFLINE_CHECK_MS:-15000}
+      RIDER_HISTORY_MIN_DISTANCE_M: ${RIDER_HISTORY_MIN_DISTANCE_M:-250}
+      RIDER_HISTORY_MIN_INTERVAL_MS: ${RIDER_HISTORY_MIN_INTERVAL_MS:-300000}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-tomato_mq}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      DISPATCH_SEARCH_RADIUS_KM: ${DISPATCH_SEARCH_RADIUS_KM:-10.0}
+      DISPATCH_MAX_CANDIDATES: ${DISPATCH_MAX_CANDIDATES:-20}
+      DISPATCH_OUTBOX_RELAY_MS: ${DISPATCH_OUTBOX_RELAY_MS:-5000}
+      DISPATCH_MAX_OUTBOX_ATTEMPTS: ${DISPATCH_MAX_OUTBOX_ATTEMPTS:-10}
+      DISPATCH_EXPIRY_CHECK_MS: ${DISPATCH_EXPIRY_CHECK_MS:-5000}
+      ETA_AVG_SPEED_KMH: ${ETA_AVG_SPEED_KMH:-24.0}
+      ETA_DELAY_MULTIPLIER: ${ETA_DELAY_MULTIPLIER:-1.25}
+      ETA_MIN_BROADCAST_DELTA_KM: ${ETA_MIN_BROADCAST_DELTA_KM:-0.08}
+      SSE_HEARTBEAT_MS: ${SSE_HEARTBEAT_MS:-20000}
+      SUPPORT_RATE_LIMIT_PER_MIN: ${SUPPORT_RATE_LIMIT_PER_MIN:-20}
+      SUPPORT_MAX_QUESTION_LENGTH: ${SUPPORT_MAX_QUESTION_LENGTH:-500}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai-compatible}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/v1/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    container_name: tomato-live-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  redis_data:
+  rabbitmq_data:
+  frontend_node_modules:

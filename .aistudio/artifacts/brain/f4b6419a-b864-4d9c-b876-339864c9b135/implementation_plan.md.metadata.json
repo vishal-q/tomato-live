@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for the complete Tomato Live platform on Java 21 + Spring Boot 3.x, Turso (hosted libSQL over HTTP /v2/pipeline), Redis GEO, RabbitMQ, Spring Security + JWT, SSE real-time tracking, provider-independent AI tool calling, React + TypeScript + Vite frontend, and Docker Compose — preserving all existing repository modules and documenting sandbox verification limits.",
+  "updatedAt":  "2026-12-22T04:27:10.345364280Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}
